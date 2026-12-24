@@ -22,6 +22,7 @@ export class GameScene extends Phaser.Scene {
   constructor() { super(SCENES.GAME); }
 
   public create(): void {
+    this.cameras.main.setBackgroundColor(PALETTE.bgDeep);
     addAmbientBackdrop(this, PALETTE.accent, 14);
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => { if (this.gameState === 'PLAYING') burstFX(this, p.x, p.y, PALETTE.accent, 12); });
     this.gameState = 'PLAYING';
@@ -34,7 +35,15 @@ export class GameScene extends Phaser.Scene {
     const onKey = (e: KeyboardEvent) => { if (e.repeat) return; if (e.code === 'Space' || e.code === 'ArrowLeft' || e.code === 'ArrowRight') { e.preventDefault(); onFlip(); } else if (e.code === 'Escape' || e.code === 'KeyP') this.togglePause(); else if (e.code === 'KeyM') audioManager.toggleMute(); };
     window.addEventListener('keydown', onKey, { passive: false });
     this.events.once('shutdown', () => { this.input.off('pointerdown', onFlip); window.removeEventListener('keydown', onKey); });
-    audioManager.unlock(); platformAdapter.reportGameStart(); this.publish();
+    audioManager.unlock();     const pBtn = this.add.text(this.scale.width - 22, 22, '❚❚', {
+      fontFamily: GAME_CONSTANTS.FONT_FAMILY, fontSize: '18px', fontStyle: 'bold',
+      color: '#f8fafc', backgroundColor: '#00000066', padding: { x: 10, y: 6 },
+    }).setOrigin(1, 0).setResolution(getTextResolution()).setDepth(35).setInteractive({ useHandCursor: true });
+    pBtn.on('pointerdown', (_p: Phaser.Input.Pointer, _x: number, _y: number, e: Phaser.Types.Input.EventData) => {
+      e.stopPropagation();
+      this.togglePause();
+    });
+    platformAdapter.reportGameStart(); this.publish();
   }
 
   private togglePause(): void { if (this.gameState !== 'PLAYING') return; this.gameState = 'PAUSED'; this.scene.pause(); this.scene.launch(SCENES.PAUSE); }
@@ -84,7 +93,7 @@ export class GameScene extends Phaser.Scene {
     this.items = alive;
 
     const g = this.gfx; g.clear();
-    g.fillStyle(PALETTE.bgDeep, 1).fillRect(0, 0, width, height);
+    
     g.fillStyle(PALETTE.accent, 0.08 + this.light * 0.08).fillCircle(cx, cy, orbitR * (0.7 + this.light * 0.7));
     g.lineStyle(2, PALETTE.accent, 0.35).strokeCircle(cx, cy, orbitR);
     g.fillStyle(PALETTE.accent, 0.95).fillCircle(cx, cy, 18 + this.light * 18);
